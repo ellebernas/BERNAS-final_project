@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inventory Dashboard — Retail Supermarket</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    body { background:#03c9e4; }
+    .sidebar { min-width:220px; max-width:220px; height:100vh; position:fixed; top:0; left:0; padding-top:1rem; background:#fff; border-right:1px solid #e6e9ef; }
+    .content { margin-left:240px; padding:2rem; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="px-3 mb-3">
+      <h5 class="mb-0">RETAIL SUPERMARKET</h5>
+      <small class="text-muted">Inventory</small>
+    </div>
+    <nav class="nav flex-column px-2">
+      <a class="nav-link" href="pos.html">POS</a>
+      <a class="nav-link active" href="inventory.html">Dashboard</a>
+      <a class="nav-link" href="loyalty.html">Customer Loyalty</a>
+      <a class="nav-link" href="login.html">Sign out</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 class="mb-0">Inventory Management</h3>
+      <div>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addProductModal">Add Product</button>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <div class="card p-3">
+          <small class="text-muted">Total SKUs</small>
+          <h4 id="totalSkus">512</h4>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card p-3">
+          <small class="text-muted">Stock Value</small>
+          <h4 id="stockValue">$24,350</h4>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card p-3">
+          <small class="text-muted">Low Stock</small>
+          <h4 id="lowStockCount">12</h4>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card p-3">
+          <small class="text-muted">Pending Orders</small>
+          <h4 id="pendingOrders">3</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card p-3 mb-3">
+          <h6>Low Stock Items</h6>
+          <table class="table table-sm table-hover">
+            <thead>
+              <tr><th>SKU</th><th>Product</th><th class="text-end">Stock</th><th class="text-end">Reorder Level</th><th></th></tr>
+            </thead>
+            <tbody id="lowStockTable">
+              <!-- injected -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card p-3">
+          <h6>All Products (sample)</h6>
+          <div class="table-responsive" style="max-height:300px; overflow:auto;">
+            <table class="table table-sm">
+              <thead>
+                <tr><th>SKU</th><th>Product</th><th class="text-end">Stock</th><th class="text-end">Cost</th></tr>
+              </thead>
+              <tbody id="allProductsTable">
+                <!-- injected -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card p-3 mb-3">
+          <h6>Stock by Category</h6>
+          <canvas id="categoryChart" height="220"></canvas>
+        </div>
+
+        <div class="card p-3">
+          <h6>Incoming Orders</h6>
+          <ul class="list-group list-group-flush small" id="incomingOrders">
+            <!-- injected -->
+          </ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add Product Modal -->
+  <div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Add New Product</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addProductForm" class="needs-validation" novalidate>
+            <div class="mb-2">
+              <label class="form-label">SKU</label>
+              <input class="form-control" id="newSku" required>
+              <div class="invalid-feedback">Enter SKU.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Product name</label>
+              <input class="form-control" id="newName" required>
+              <div class="invalid-feedback">Enter product name.</div>
+            </div>
+            <div class="row g-2">
+              <div class="col">
+                <label class="form-label">Stock</label>
+                <input class="form-control" type="number" id="newStock" value="0" min="0" required>
+              </div>
+              <div class="col">
+                <label class="form-label">Reorder level</label>
+                <input class="form-control" type="number" id="newReorder" value="10" min="0" required>
+              </div>
+            </div>
+            <div class="mt-3 text-end">
+              <button class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-primary">Add product</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Demo inventory data
+    const inventory = [
+      { sku: 'APL-001', name: 'Apple (1kg)', stock: 8, reorder: 10, cost: 2.10, category: 'Produce' },
+      { sku: 'MLK-001', name: 'Milk 1L', stock: 24, reorder: 12, cost: 0.90, category: 'Dairy' },
+      { sku: 'BRD-001', name: 'Wholegrain Bread', stock: 4, reorder: 6, cost: 1.00, category: 'Bakery' },
+      { sku: 'EGG-012', name: 'Eggs (12)', stock: 14, reorder: 10, cost: 1.50, category: 'Dairy' },
+      { sku: 'RICE-5', name: 'Rice 5kg', stock: 2, reorder: 5, cost: 6.00, category: 'Pantry' }
+    ];
+
+    function renderLowStock() {
+      const tbody = document.getElementById('lowStockTable');
+      tbody.innerHTML = '';
+      const low = inventory.filter(i => i.stock <= i.reorder);
+      low.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${item.sku}</td><td>${item.name}</td><td class="text-end">${item.stock}</td><td class="text-end">${item.reorder}</td>
+          <td class="text-end"><button class="btn btn-sm btn-outline-primary restock-btn" data-sku="${item.sku}">Restock</button></td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('lowStockCount').textContent = low.length;
+    }
+
+    function renderAllProducts() {
+      const tbody = document.getElementById('allProductsTable');
+      tbody.innerHTML = '';
+      inventory.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${p.sku}</td><td>${p.name}</td><td class="text-end">${p.stock}</td><td class="text-end">$${p.cost.toFixed(2)}</td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('totalSkus').textContent = inventory.length;
+      const totalValue = inventory.reduce((s, it) => s + (it.stock * it.cost), 0);
+      document.getElementById('stockValue').textContent = `$${totalValue.toFixed(2)}`;
+    }
+
+    function renderIncomingOrders() {
+      const el = document.getElementById('incomingOrders');
+      el.innerHTML = '';
+      const orders = [
+        { id: 'PO-1009', eta: '2025-12-12', lines: 4 },
+        { id: 'PO-1010', eta: '2025-12-14', lines: 2 }
+      ];
+      orders.forEach(o => {
+        const li = document.createElement('li');
+        li.className = 'list-group-item d-flex justify-content-between align-items-center';
+        li.innerHTML = `<div><strong>${o.id}</strong><div class="small text-muted">ETA: ${o.eta}</div></div><div class="badge bg-secondary">${o.lines} items</div>`;
+        el.appendChild(li);
+      });
+      document.getElementById('pendingOrders').textContent = orders.length;
+    }
+
+    function renderCategoryChart() {
+      const ctx = document.getElementById('categoryChart').getContext('2d');
+      const agg = inventory.reduce((acc, it) => {
+        acc[it.category] = (acc[it.category]||0) + it.stock;
+        return acc;
+      }, {});
+      const labels = Object.keys(agg);
+      const values = Object.values(agg);
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: values, backgroundColor: ['#0d6efd','#198754','#fd7e14','#6f42c1','#dc3545'] }]},
+        options: { plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    // Restock button handler (demo)
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('restock-btn')) {
+        const sku = e.target.dataset.sku;
+        const item = inventory.find(i => i.sku === sku);
+        if (item) {
+          const qty = parseInt(prompt(`Enter restock quantity for ${item.name}`, '20'), 10);
+          if (!isNaN(qty) && qty > 0) {
+            item.stock += qty;
+            renderLowStock();
+            renderAllProducts();
+            renderCategoryChart();
+            alert('Stock updated (demo).');
+          }
+        }
+      }
+    });
+
+    // Add product (demo)
+    document.getElementById('addProductForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!this.checkValidity()) { this.classList.add('was-validated'); return; }
+      const sku = document.getElementById('newSku').value.trim();
+      const name = document.getElementById('newName').value.trim();
+      const stock = parseInt(document.getElementById('newStock').value,10) || 0;
+      const reorder = parseInt(document.getElementById('newReorder').value,10) || 10;
+      inventory.push({ sku, name, stock, reorder, cost: 1.00, category: 'Uncategorized' });
+      bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+      renderAllProducts(); renderLowStock(); renderCategoryChart();
+      alert('Product added (demo).');
+    });
+
+    // init
+    renderAllProducts();
+    renderLowStock();
+    renderIncomingOrders();
+    renderCategoryChart();
+  </script>
+</body>
+</html>
